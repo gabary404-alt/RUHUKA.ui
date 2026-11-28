@@ -42,6 +42,7 @@
   let lastQuestion = '';
   let englishReply = false;
   const requestTimeout = 45000;
+  const minimumWaitingTime = 850;
   function setStatus(text) { byId('ai-status').textContent = text; }
   function announce(text) { byId('ai-announcement').textContent = text; }
   function busy(value) {
@@ -157,6 +158,7 @@
     input.value = '';
     byId('ai-retry').hidden = true;
     const run = { controller: new AbortController(), node: waiting(), timeout: null, tick: null, timedOut: false };
+    const waitingStarted = Date.now();
     active = run;
     busy(true);announce('');input.focus();
     setStatus(englishReply ? 'Preparing a response…' : 'Ndimo gutegura igisubizo…');
@@ -192,6 +194,12 @@
       reply = messageForUser + (error?.reference ? (englishReply?' Support reference: ':' Nomero y’ubufasha: ') + error.reference + '.' : '') +
         '\n\n' + localHelp(message,englishReply);
       byId('ai-retry').hidden = false;
+    }
+    if (active !== run) return;
+    // Keep the waiting bubble visible even when the reply is ready immediately.
+    const remainingWaitingTime = minimumWaitingTime - (Date.now() - waitingStarted);
+    if (remainingWaitingTime > 0) {
+      await new Promise(resolve => setTimeout(resolve, remainingWaitingTime));
     }
     if (active !== run) return;
     setStatus(online ? (englishReply ? 'Writing response…' : 'Ndimo kwandika igisubizo…') : 'Showing local help…');
