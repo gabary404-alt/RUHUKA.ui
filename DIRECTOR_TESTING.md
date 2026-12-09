@@ -1,6 +1,6 @@
 # LDK director review and first handover
 
-Updated 13 November 2026. Merge for testing and school handover are separate decisions.
+Initial review: 13 November 2026. Staff invitation test updated 9 December 2026. Merge for testing and school handover are separate decisions.
 
 ## Start your review
 
@@ -10,7 +10,16 @@ The production database currently has no students or classes. School desk contai
 
 For made-up records and full multi-role trials, use the PR preview's separate Test workspace. The preview database has separate accounts: the production password/account does not automatically work there. Rehearsal accounts from automated tests are disabled. Confirm who is testing and provision fresh accounts privately; never put credentials in this repository or use one Headmaster account for all staff.
 
-Email invitations and password recovery are not yet enabled. Students can use private school-issued setup/reset codes. Staff access needs the account administrator until email delivery is verified. The annual report screenshot is a visual reference; the current print is a single-release report, not an approved annual report.
+Headmasters can create private staff setup links when invitations are enabled in the workspace. Automatic invitation delivery and staff password recovery are separate checks. Students can use private school-issued setup/reset codes. The annual report screenshot is a visual reference; the current print is a single-release report, not an approved annual report.
+
+## Five-minute staff invitation test
+
+Use the isolated **Test workspace**, a Headmaster test account and a fresh email address an authorised tester can open. Allow extra time if the email is delayed. Do not use a real staff account for rehearsal.
+
+1. Sign in as Headmaster. Under **School management**, open **Manage staff → Invite a staff member**. Enter the test name and email, choose a staff role (for example, Teacher), then select **Review invitation**. Confirm the address and role.
+2. Select **Send setup link**. If the workspace says automatic email is not set up, select **Create link manually**, then **Send invite by email**. This opens a draft in your email app. Check the recipient and send it yourself; opening the draft does not send anything. If no email app opens, copy the **Private setup link** into a message from your email app and send it only to the test recipient.
+3. In a separate browser profile or private window, the recipient opens the received link, chooses a password and signs in to the same workspace as **Staff / administrator**. Confirm they see the assigned role and its tools, and that a non-admin role cannot open **Manage staff**.
+4. Mark the trial as passed only if the email arrived, password setup worked, and the recipient signed in with the correct access. Record the workspace, role, delivery method and result. Never record the setup link or password. A successful manual send does not verify automatic delivery, recovery, or rejection of expired or reused links.
 
 ## Test the complete workflow
 
