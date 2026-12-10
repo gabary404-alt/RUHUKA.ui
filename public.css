@@ -300,3 +300,13 @@
 @media (prefers-reduced-motion: reduce) {
   .branch-wind, .book-leaf, .book-toggle { display: none; }
 }
+
+.language-switch{min-height:44px;padding:.4rem .65rem;color:var(--a2);border:1px solid var(--b);border-radius:4px;background:var(--s1);font-size:.8rem;font-weight:650;white-space:nowrap}
+.language-status:empty{display:none}
+.language-status{font-size:.85rem;color:var(--t2)}
+body>.language-switch{display:block;margin:.75rem 1rem}
+@media(max-width:400px){.institution .site-nav>.language-switch{margin-inline-start:auto}}
+
+html { scroll-padding-top: max(88px, var(--site-header-height, 88px)); }
+.institution .site-menu { max-height: calc(100vh - var(--site-header-height, 88px)); max-height: calc(100dvh - var(--site-header-height, 88px)); }
+.language-switch { flex-shrink: 0; }
