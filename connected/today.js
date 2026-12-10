@@ -78,6 +78,8 @@ function mountToday(host,api,roles,current,navigate,day){
    if(scan&&has('headmaster','dean','discipline_officer')){await rpc('refresh_school_concerns');lastScan=Date.now();}
    const data=await rpc('school_today',{day:selectedDay});if(!valid()||selectedDay!==day())return;
    cards.replaceChildren();
+   const insights = root.schoolInsights?.today(data.tasks, roles);
+   if (insights) cards.append(insights);
    data.tasks.filter(task=>['attendance','roster','notices','concerns','uploads'].includes(task.action)).forEach(task=>{const card=el('article');card.className='today-card';card.append(el('h3',task.title),el('p',String(task.count)+(task.kind==='missing_attendance'?' class':' pending')),
     button(({attendance:'Open attendance',roster:'Review corrections',notices:'Open notifications',concerns:'Open follow-ups',uploads:'View upload details'})[task.action]||'Open',()=>openTask(task)));cards.append(card);});
    if(!data.tasks.length)cards.append(el('p',has('student')?'No pending tasks here. School announcements are available in the School desk.':'No pending tasks were found in the recorded data. Missing school data is not proof that everything has been completed.'));

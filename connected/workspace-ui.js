@@ -17,9 +17,12 @@ const tools={
  'open-reports':['View & print reports','Choose the class and dates or results release. Load the report before printing or downloading it.'],
  'open-letters':['Class summaries','Prepare a written class summary from recorded attendance, results and discipline. Review the wording before saving.']
 };
+const icons=['◷','✓','⌂','◎','♙','↑','▤','◇','▥','✉'];
 const intro=document.getElementById('workspace-intro'),nav=document.querySelector('.workspace-nav');
-for(const [id,[label,description]] of Object.entries(tools)){const b=document.getElementById(id);b.textContent=label;b.setAttribute('aria-label',label);
+for(const [index,[id,[label,description]]] of Object.entries(tools).entries()){const b=document.getElementById(id);b.textContent='';b.setAttribute('aria-label',label);
+ const icon=document.createElement('span');icon.className='tool-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[index];
+ const name=document.createElement('span');name.textContent=label;b.append(icon,name);
  const detail=document.createElement('span');detail.className='tool-card-description';detail.textContent=description;b.append(detail);}
-function guide(){const selected=Object.keys(tools).find(id=>document.getElementById(id).getAttribute('aria-current')==='page');intro.replaceChildren();if(!selected)return;const heading=document.createElement('h2'),copy=document.createElement('p');[heading.textContent,copy.textContent]=tools[selected];intro.append(heading,copy);}
+function guide(){const selected=Object.keys(tools).find(id=>document.getElementById(id).getAttribute('aria-current')==='page');intro.replaceChildren();if(!selected)return;const heading=document.createElement('h2'),copy=document.createElement('p');[heading.textContent,copy.textContent]=tools[selected];const icon=document.createElement('span');icon.className='tool-icon';icon.setAttribute('aria-hidden','true');icon.textContent=icons[Object.keys(tools).indexOf(selected)];heading.prepend(icon);intro.append(heading,copy);}
 new MutationObserver(guide).observe(nav,{subtree:true,attributes:true,attributeFilter:['aria-current']});guide();
 })();
