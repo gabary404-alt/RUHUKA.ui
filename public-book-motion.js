@@ -3,6 +3,7 @@
   'use strict';
 
   const motionPreference = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
+  const scriptUrl = document.currentScript.src;
   const svgNamespace = 'http://www.w3.org/2000/svg';
 
   function prepareBranch(figure) {
@@ -86,9 +87,19 @@
     sync();
   }
 
-  const turnInterval = 1750;
-  const turnDuration = 1160;
-  // Matching curve points follow the right page, curled page and left page.
+  const turnInterval = 5500;
+  const turnDuration = 1120;
+  const stories = [
+    { title: 'A look inside LDK', description: 'Turn the page to explore school life, learning and Kigali.', lines: ['A look inside', 'Lycée de Kigali'] },
+    { title: 'The LDK gymnasium', description: 'An indoor space for practice and competition.', image: 'ldk-gymnasium-english.webp' },
+    { title: 'A thought for learners', description: 'A good question is often the first step toward understanding.', lines: ['A good question', 'opens a door.'] },
+    { title: 'Basketball at LDK', description: 'On the court, students practise making decisions together.', image: 'basketball-action-retouched.webp' },
+    { title: 'Ordinary and Advanced Level', description: 'At LDK, students build broad foundations before moving to focused study.', lines: ['Ordinary Level', 'Advanced Level'] },
+    { title: 'Rooted in Rwanda', description: 'Lycée de Kigali is part of Kigali’s story.', image: 'kigali-convention.webp' },
+    { title: 'Fifty years of LDK', description: 'Students, alumni and families celebrated the school’s golden jubilee in 2024.', lines: ['50 years', '1974–2024'] },
+    { title: 'Strive to Excel', description: 'The school motto is a reminder to keep learning and improving.', lines: ['Strive to', 'Excel'] }
+  ];
+  // Corresponding control points follow the printed side, the curl and the verso.
   const poses = [
     [476,367, 514,288,633,283,748,311, 994,452, 982,449,962,450,951,450, 860,420,746,418,667,544],
     [476,367, 472,268,568,234,629,264, 811,412, 765,382,748,395,747,422, 718,415,689,458,667,544],
@@ -103,92 +114,178 @@
       ' C' + values.slice(16).join(' ') + ' Z';
   }
 
+  const asset = file => new URL('assets/' + file, scriptUrl).href;
+  function svg(tag, attributes = {}) {
+    const node = document.createElementNS(svgNamespace, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  }
+  function card() {
+    const node = svg('g');
+    const picture = svg('image', { x: 0, y: 0, width: 248, height: 102, preserveAspectRatio: 'xMidYMid slice' });
+    const paper = svg('rect', { width: 248, height: 102, rx: 5, fill: '#eae3ca' });
+    const rule = svg('path', { d: 'M102 82 H146', stroke: '#9a703a', 'stroke-width': 2 });
+    const top = svg('text', { x: 124, y: 38 });
+    const bottom = svg('text', { x: 124, y: 65 });
+    node.setAttribute('class', 'book-printed-card');
+    node.append(paper, picture, top, bottom, rule);
+    return {
+      node,
+      show(story) {
+        picture.style.display = story.image ? '' : 'none';
+        if (story.image) picture.setAttribute('href', asset(story.image));
+        top.textContent = story.lines?.[0] || '';
+        bottom.textContent = story.lines?.[1] || '';
+        rule.style.display = story.image ? 'none' : '';
+      }
+    };
+  }
+
   function preparePageTurn(figure, index) {
     const image = figure.querySelector('img');
-    if (!image || !('IntersectionObserver' in window)) return;
+    if (!image) return;
     const stage = document.createElement('div');
     stage.className = 'book-stage';
-    const control = document.createElement('button');
-    control.className = 'book-toggle';
-    control.type = 'button';
-
-    const overlay = document.createElementNS(svgNamespace, 'svg');
-    overlay.setAttribute('viewBox', '0 0 1200 800');
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.classList.add('book-leaf');
-    const paperId = 'book-paper-' + index;
-    overlay.innerHTML = '<defs><linearGradient id="' + paperId + '" x1="0%" y1="65%" x2="100%" y2="35%">' +
-      '<stop stop-color="#a2936e"/><stop offset=".27" stop-color="#f3e5bf"/>' +
-      '<stop offset=".60" stop-color="#fff8e6"/><stop offset=".83" stop-color="#decca2"/><stop offset="1" stop-color="#faf0d4"/>' +
-      '</linearGradient></defs><path class="book-shadow" fill="#604e2e"/>' +
-      '<path class="book-paper" fill="url(#' + paperId + ')" stroke="#8b7953" stroke-width="1.15"/>';
-    const sheet = overlay.querySelector('.book-paper');
-    const shadow = overlay.querySelector('.book-shadow');
-    const paper = overlay.querySelector('linearGradient');
     image.replaceWith(stage);
-    stage.append(image, overlay);
-    figure.append(control);
+    stage.append(image);
 
-    let paused = false;
-    let visible = false;
-    let timer, animation;
-    const playing = () => visible && !paused && !motionPreference.matches && !document.hidden;
-
-    function stop() {
-      clearTimeout(timer);
-      cancelAnimationFrame(animation);
-      overlay.style.opacity = '0';
+    const art = svg('svg', { viewBox: '0 0 1200 800', 'aria-hidden': 'true', class: 'book-story-art' });
+    const paperId = 'book-paper-' + index;
+    const clipId = 'book-curl-' + index;
+    const definitions = svg('defs');
+    const gradient = svg('linearGradient', { id: paperId, x1: '0%', y1: '65%', x2: '100%', y2: '35%' });
+    for (const [offset, color] of [[0,'#a2936e'],[.27,'#f3e5bf'],[.6,'#fff8e6'],[.83,'#decca2'],[1,'#faf0d4']]) {
+      gradient.append(svg('stop', { offset, 'stop-color': color }));
     }
+    const clip = svg('clipPath', { id: clipId });
+    const curl = svg('path');
+    clip.append(curl);
+    definitions.append(gradient, clip);
+    const currentCard = card();
+    currentCard.node.setAttribute('transform', 'matrix(.98 .31 -.44 .77 629 335)');
+    const movingCard = card();
+    const movingContent = svg('g', { 'clip-path': 'url(#' + clipId + ')' });
+    movingContent.append(movingCard.node);
+    const fold = svg('g', { class: 'book-fold' });
+    const shadow = svg('path', { class: 'book-shadow', fill: '#604e2e' });
+    const sheet = svg('path', { fill: 'url(#' + paperId + ')', stroke: '#8b7953', 'stroke-width': 1.15 });
+    fold.append(shadow, sheet, movingContent);
+    art.append(definitions, currentCard.node, fold);
+    stage.append(art);
 
-    function startTurn() {
-      if (!playing()) return;
+    const caption = document.createElement('figcaption');
+    caption.className = 'book-caption';
+    const title = document.createElement('strong');
+    const description = document.createElement('span');
+    const position = document.createElement('span');
+    position.className = 'book-position';
+    caption.append(title, description, position);
+    const controls = document.createElement('div');
+    controls.className = 'book-controls';
+    const next = document.createElement('button');
+    const pause = document.createElement('button');
+    for (const control of [next, pause]) {
+      control.type = 'button';
+      control.className = 'book-toggle';
+      controls.append(control);
+    }
+    next.textContent = 'Next page';
+    pause.classList.add('book-autoplay');
+    const status = document.createElement('p');
+    status.className = 'ai-sr-only';
+    status.setAttribute('role', 'status');
+    figure.append(caption, controls, status);
+
+    let page = 0, paused = false, visible = false, turning = false, timer, animation;
+    const readyImages = new Set();
+    const following = () => (page + 1) % stories.length;
+    const automatic = () => visible && !paused && !motionPreference.matches && !document.hidden;
+    function preload() {
+      const file = stories[following()].image;
+      if (!file || readyImages.has(file)) return;
+      readyImages.add(file);
+      const picture = new Image();
+      picture.src = asset(file);
+    }
+    function showCaption() {
+      title.textContent = stories[page].title;
+      description.textContent = stories[page].description;
+      position.textContent = (page + 1) + ' / ' + stories.length;
+    }
+    function settle() {
+      cancelAnimationFrame(animation);
+      fold.style.opacity = '0';
+      next.removeAttribute('aria-disabled');
+      turning = false;
+      showCaption();
+      if (visible) preload();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (automatic()) timer = setTimeout(() => turn(false), turnInterval);
+    }
+    function turn(manual) {
+      if (turning || (!manual && !automatic())) return;
+      clearTimeout(timer);
+      movingCard.show(stories[page]);
+      page = following();
+      currentCard.show(stories[page]);
+      preload();
+      if (manual) status.textContent = (page + 1) + ' / ' + stories.length;
+      if (motionPreference.matches) { settle(); schedule(); return; }
+
+      turning = true;
+      next.setAttribute('aria-disabled', 'true');
       const started = performance.now();
-      timer = setTimeout(startTurn, turnInterval);
-
       function frame(now) {
         const time = Math.min(1, (now - started) / turnDuration);
-        if (time === 1 || !playing()) {
-          overlay.style.opacity = '0';
-          return;
-        }
+        if (time >= 1) { settle(); schedule(); return; }
         const travel = time * time * (3 - 2 * time);
         const segment = Math.min(poses.length - 2, Math.floor(travel * (poses.length - 1)));
         const step = travel * (poses.length - 1) - segment;
         const path = drawPage(poses[segment].map((point, i) => point + (poses[segment + 1][i] - point) * step));
         const lift = Math.sin(time * Math.PI);
         sheet.setAttribute('d', path);
+        curl.setAttribute('d', path);
         shadow.setAttribute('d', path);
         shadow.setAttribute('transform', 'translate(' + (5 + lift * 15) + ' ' + (4 + lift * 18) + ')');
-        shadow.setAttribute('opacity', String(lift * .27));
+        shadow.setAttribute('opacity', String(lift * .37));
         const lighting = 50 - 50 * Math.cos(time * Math.PI);
-        paper.setAttribute('x1', lighting + '%');
-        paper.setAttribute('x2', (100 - lighting) + '%');
-        overlay.style.opacity = String(Math.min(1, time * 19, (1 - time) * 17));
+        gradient.setAttribute('x1', lighting + '%');
+        gradient.setAttribute('x2', (100 - lighting) + '%');
+        const front = Math.max(0, 1 - travel * 2.05);
+        movingContent.setAttribute('opacity', Math.min(1, front * 2));
+        movingCard.node.setAttribute('transform',
+          'matrix(' + [.98 * front, .31 * front, -.44, .77, 629 - travel * 170, 335 - lift * 42].join(' ') + ')');
+        fold.style.opacity = String(Math.min(1, time * 25, (1 - time) * 15));
         animation = requestAnimationFrame(frame);
       }
       animation = requestAnimationFrame(frame);
     }
 
     function sync() {
-      stop();
-      control.hidden = motionPreference.matches;
-      control.textContent = paused ? 'Resume page turns' : 'Pause page turns';
-      if (playing()) timer = setTimeout(startTurn, turnInterval);
+      pause.hidden = motionPreference.matches || !('IntersectionObserver' in window);
+      pause.textContent = paused ? 'Resume page turns' : 'Pause page turns';
+      if (!automatic() && turning) settle();
+      schedule();
     }
-
-    control.addEventListener('click', () => { paused = !paused; sync(); });
+    next.addEventListener('click', () => turn(true));
+    pause.addEventListener('click', () => { paused = !paused; sync(); });
     document.addEventListener('visibilitychange', sync);
     if (motionPreference.addEventListener) motionPreference.addEventListener('change', sync);
     else if (motionPreference.addListener) motionPreference.addListener(sync);
-
-    const watch = new IntersectionObserver(([entry]) => {
-      const inView = entry.isIntersecting && entry.intersectionRatio >= .25;
-      if (visible !== inView) {
+    if ('IntersectionObserver' in window) {
+      const watch = new IntersectionObserver(([entry]) => {
+        const inView = entry.isIntersecting && entry.intersectionRatio >= .25;
+        if (visible === inView) return;
         visible = inView;
+        if (visible) preload();
         sync();
-      }
-    }, { threshold: .25 });
-    watch.observe(stage);
+      }, { threshold: .25 });
+      watch.observe(stage);
+    }
+    currentCard.show(stories[page]);
+    showCaption();
     sync();
   }
 
