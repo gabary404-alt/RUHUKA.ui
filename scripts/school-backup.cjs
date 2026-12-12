@@ -67,11 +67,13 @@ function postgres(program,args) {
 async function verify(file,secret) {
   // Authenticate the full archive before passing anything to PostgreSQL tools.
   for await (const chunk of decrypt(file,secret)) void chunk;
-  const {child,done}=postgres('pg_restore',['--list']);
+  // Read every table block. Listing the index alone can close stdin early on large archives.
+  // No connection is opened and no SQL is executed or written to disk.
+  const {child,done}=postgres('pg_restore',['--data-only','--file=-']);
   const required=new Set(['profiles','students','attendance_records','academic_records','discipline_events','user_roles']);
   const lines=createInterface({input:child.stdout});
   lines.on('line',line=>{
-    const row=line.match(/ TABLE DATA public (\w+) /);
+    const row=line.match(/^COPY public\.(\w+) \(/);
     if(row)required.delete(row[1]);
   });
   await Promise.all([pipeline(Readable.from(decrypt(file,secret)),child.stdin),done]);

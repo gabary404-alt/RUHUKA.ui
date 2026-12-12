@@ -18,7 +18,8 @@ The November counts below are historical. The live version includes staff manage
 - [x] Test encrypted archives using sample bytes, wrong passwords, damage and an existing destination.
 - [ ] Verify a new email reaches the password form in an actual inbox and browser. Test expiry, including the hosted preview access requirement.
 - [ ] Run the database backup on a trusted machine and restore to a fresh isolated database. Check application rows, account links, policies and ownership. See OPERATIONS_AND_HANDOVER.md.
-- [ ] Check the production account destination separately. Verify approved school email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes.
+- [x] Both invite and recovery redirect checks reach the correct live and practice account pages. No password change was made to the live Headmaster account.
+- [ ] Verify approved production email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes. Preview connection settings must be scoped to each review branch.
 - [ ] Confirm school ownership, a backup and restore plan, sample imports, a staff pilot on real devices, support and sign-off. See sections I–K below.
 
 ## November snapshot
