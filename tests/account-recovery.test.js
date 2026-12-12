@@ -84,3 +84,18 @@ test('recovery screen does not show obsolete contradictory instructions',()=>{
  assert.doesNotMatch(html,/Email recovery is not enabled yet/);
  assert.match(html,/id="password-panel" hidden/);
 });
+
+test('expired reset emails explain how to recover and never open password entry',async()=>{
+ for(const [hash,responses] of [
+  ['#error=access_denied&error_code=otp_expired&error_description=Expired',[]],
+  ['#type=recovery&token_hash=expired-reset-example-1234',[{ok:false,status:403}]]
+ ]){
+  const count=responses.length;
+  const s=setup(hash,responses);
+  await s.settle();
+  assert.equal(s.replaced,'/connected/account.html');
+  assert.equal(s.nodes['password-panel'].hidden,true);
+  assert.equal(s.calls.length,count);
+  assert.match(s.nodes['account-status'].textContent,/expired.*Request a new link/);
+ }
+});
