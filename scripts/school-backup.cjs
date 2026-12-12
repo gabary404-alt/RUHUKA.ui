@@ -93,7 +93,7 @@ async function main(mode,filename) {
     if(!process.env.PGHOST||!process.env.PGDATABASE||!process.env.PGUSER||!['verify-full','verify-ca'].includes(process.env.PGSSLMODE))
       throw Error('Set PGHOST, PGDATABASE, PGUSER and certificate verification first.');
     const temp=file+'.'+crypto.randomUUID()+'.partial';
-    const {child,done}=postgres('pg_dump',['-w','--format=custom','--schema=public','--schema=private','--no-owner','--no-privileges']);
+    const {child,done}=postgres('pg_dump',['-w','--format=custom','--schema=public','--schema=private','--no-owner']);
     child.stdin.end();
     const writing=seal(child.stdout,temp,secret);
     try {

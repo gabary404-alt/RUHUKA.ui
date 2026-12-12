@@ -313,5 +313,10 @@
     "version": "20261114141834",
     "path": "supabase/migrations/20261114141834_scheduled_school_year_rollover.sql",
     "sha256": "f604de95526337d57e6f0cdfa04dd0bc5a349c2116df311232381ed3cd5c3bf6"
+  },
+  {
+    "version": "20261120180712",
+    "path": "supabase/migrations/20261120180712_staff_account_delete.sql",
+    "sha256": "a61cf9aed8a586a6b3311441b2077edddac520742a9b6a6aa7bcde8af5dfc121"
   }
 ]
