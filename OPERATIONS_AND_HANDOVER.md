@@ -21,11 +21,15 @@ Only the Headmaster and named active staff editors can publish public school tex
 9. Complete student setup/recovery before promising optional student accounts. Student-ID login, one-time setup codes and audited reset codes are implemented; positive school/student/device acceptance is still pending. Staff use assigned email accounts. Never expose or retrieve another user's password.
 10. Record agreed school support contact, provider owners, recurring cost limits, supported browsers/devices and acceptance evidence. These are school/director decisions, not facts the software can guess.
 
-## Email setup and recovery: gates are currently OFF
+## Email setup and recovery
 
-Client config has staffInvitesEnabled=false and emailRecoveryEnabled=false. Supabase staff-accounts v3 also requires its server invitation flag; changing only the UI does not enable invitations. Do not turn these on merely because a preview build succeeds.
+The Headmaster opens Manage staff, then Invite a staff member. Review the name, email and role before sending. If the server has automatic sending turned off, create a private link instead. When the email limit is reached, wait or use the manual option. Give a private link only to its intended recipient. Creating a replacement can invalidate an earlier link.
 
-Before enabling: deploy the reviewed production account page, verify approved production Auth redirect/callback settings, configure an authorised sender/delivery service, and agree an actual recipient test. Verify first-password setup, reset, expired link, reused link and wrong/disabled account behaviour through actual email. Only then enable the corresponding client/server gates and run the invitation/recovery acceptance steps. Do not paste SMTP credentials, service-role keys, passwords or reset links into repository files, screenshots or support tickets. B06/B09/B10 remain open where their full stated outcome is not met.
+Set the exact account page under Authentication → URL Configuration → Redirect URLs in each Supabase project. The live project needs https://ruhukaui.vercel.app/connected/account.html and the isolated project needs https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app/connected/account.html. Keep the two projects separate. Never allow a wildcard for all Vercel deployments. Preview email links depend on the handover branch remaining available and the tester having preview access.
+
+The account form is visible by default in isolated previews. Set LDK_EMAIL_RECOVERY_ENABLED=false to disable it. Production requires explicit opt-in. Automatic staff sending is separately controlled by RUHUKA_STAFF_INVITES_ENABLED in the staff-accounts function. Deploy the new function before the new interface because staff removal now uses it.
+
+Before enabling production email, deploy the reviewed production account page, verify approved production Auth redirect/callback settings, configure an authorised sender/delivery service, and agree an actual recipient test. Verify first-password setup, reset, expired link, reused link and wrong/disabled account behaviour through actual email. Only then enable the corresponding client/server gates and run the invitation/recovery acceptance steps. Do not paste SMTP credentials, service-role keys, passwords or reset links into repository files, screenshots or support tickets. B06/B09/B10 remain open where their full stated outcome is not met.
 
 If access fails today, use the account status page and contact the authorised administrator through the school's usual channel. Do not create a second account to bypass a missing role. Staff disabling revokes access server-side; changed/re-enabled roles require a fresh sign-in. If email is unavailable, do not promise that reset requests work.
 
@@ -91,3 +95,18 @@ The current Supabase Free plan requires an owner-managed backup routine. The rep
 To rebuild a fresh managed test project, generate SQL with `python supabase/operations/build_schema_replay.py --hosted-test`. Apply it only to an empty isolated project. The SQL refuses a destination with application tables or Auth users. Deploy the student-access and staff-accounts functions separately, and leave mail off during synthetic rehearsal.
 
 For the future Auth email rollout, test a template link to the exact approved account page with a URL fragment of `#token_hash={{ .TokenHash }}&type=recovery` or `type=invite`, as appropriate. The page removes the fragment before making requests and exchanges the hash with Auth before opening the password form. Keep the previous callback compatible while switching templates. Verify an actual received email, expired link and reused link before enabling production recovery or invitations.
+
+## Encrypted school records archive
+
+This is an extra copy of the public and private PostgreSQL schemas. It contains sensitive school data. It does not replace a complete Supabase backup. Authentication users, storage objects, permissions, service secrets and email settings must be recovered separately. Preserve the same user IDs before restoring linked school records. Follow the [Supabase backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) for the complete service.
+
+1. Use a trusted operator machine with Node 24, pg_dump and pg_restore matching the server. Use a restricted folder outside source control and outside public or personal sync folders. Give the backup operator access to all school rows. Use a PostgreSQL connection service or password file. Set PGHOST, PGDATABASE, PGUSER, PGPORT, PGSSLMODE=verify-full and PGSSLROOTCERT. Supply LDK_BACKUP_PASSPHRASE from a password manager, at least 24 random characters. Keep a recoverable copy of the passphrase separately. Never put it in a command, repository or log.
+2. Run the save command below with a new dated filename each time. Verify it after copying to private storage. Save refuses to overwrite an existing archive. A successful check confirms encryption integrity and the presence of main school tables. It does not demonstrate a complete restore.
+3. For a recovery trial, unpack only on an encrypted recovery machine in a restricted folder. This creates a plaintext .dump next to the archive. Restore with pg_restore into an empty, isolated PostgreSQL target with matching Auth identities, roles, extensions and prerequisites. Keep email off during recovery. Use --exit-on-error and --single-transaction. Reapply the reviewed permission grants before opening access. Never restore over production for a trial.
+4. Compare class, student, register, marks, discipline and audit totals. Check role restrictions and run a test sign-in. Securely dispose of the unpacked file when verification is complete. Record the date, owner, counts, result and next drill. Arrange scheduled copies and failure alerts on the approved backup machine before launch.
+
+```sh
+node scripts/school-backup.cjs save /restricted/ldk-YYYY-MM-DD.ldk
+node scripts/school-backup.cjs verify /restricted/ldk-YYYY-MM-DD.ldk
+node scripts/school-backup.cjs unpack /restricted/ldk-YYYY-MM-DD.ldk
+```

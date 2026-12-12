@@ -87,3 +87,12 @@ test('the stable handover address works only with the isolated school service', 
  assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
  assert.equal((await setup([{},{}],true,origin).send(data)).status,403);
 });
+
+test('email limit offers a manual option and uses the fixed test callback',async()=>{
+ const a=setup([{}, {}, {body:null},{status:429}],true,'https://ruhuka-test-izere-osees-projects.vercel.app','https://utbgxbweuustxmacpcuj.supabase.co');
+ const res=await a.send(input);
+ assert.equal(res.status,429);
+ assert.equal((await res.json()).code,'staff_email_limit');
+ assert.equal(new URL(a.calls[3].url).searchParams.get('redirect_to'),'https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app/connected/account.html');
+ assert.equal(a.calls.length,4);
+});

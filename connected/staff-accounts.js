@@ -93,7 +93,8 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
 
  let reviewed=null,emailAvailable=null;
  invite.ontoggle=async()=>{
-  if(!invite.open||emailAvailable!==null||send.disabled||reviewed)return;
+  if(!invite.open){clearLink();return;}
+  if(root.RUHUKA_CONFIG?.staffInvitesEnabled!==true||emailAvailable!==null||send.disabled||reviewed)return;
   send.disabled=true;
   try{
    const settings=await api('/functions/v1/staff-accounts',{method:'POST',body:JSON.stringify({action:'availability'})});
@@ -142,7 +143,7 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
    const response=await api('/functions/v1/staff-accounts',{method:'POST',body:JSON.stringify({action,...data})});
    if(!valid())return;
    if(response?.saved!==true)throw Error('The invitation could not be confirmed. Refresh staff accounts before trying again.');
-   if(action==='invite_link')showManualLink(response.setup_url,data);
+   if(action==='invite_link'&&invite.open)showManualLink(response.setup_url,data);
    say(action==='invite'?'Setup link sent to '+data.email+'.':response.message);
    manual.hidden=true;
    reviewed=null;
@@ -154,9 +155,9 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
    await load();
   }catch(error){
    if(!valid())return;
-   if(action==='invite'&&(error.code==='staff_email_uncertain'||error.code==='staff_email_unavailable'||/^Automatic invitation emails are not enabled/.test(error.message))){
+   if(action==='invite'&&(error.code==='staff_email_limit'||error.code==='staff_email_uncertain'||error.code==='staff_email_unavailable'||/^Automatic invitation emails are not enabled/.test(error.message))){
     manual.hidden=false;
-    say(error.code==='staff_email_uncertain'?error.message:'Automatic email is not set up for this workspace. You can create a link and send it manually.');
+    say(error.code==='staff_email_limit'||error.code==='staff_email_uncertain'?error.message:'Automatic email is not set up for this workspace. You can create a link and send it manually.');
     manual.focus();
    }else say(error.message);
   }finally{send.disabled=manual.disabled=fields.email.disabled=fields.display_name.disabled=role.disabled=false;}

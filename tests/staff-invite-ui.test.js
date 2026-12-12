@@ -50,6 +50,7 @@ test('Headmaster can send a setup link and use a manual fallback when email is u
   const elements = descendants(host);
   const invite = elements.find(node => node.tag === 'details');
   assert.equal(invite.open, false);
+  invite.open=true;
   const form = elements.find(node => node.tag === 'form');
   const review = elements.find(node => node.textContent === 'Review invitation');
   const send = elements.find(node => node.textContent === 'Send invite by email');

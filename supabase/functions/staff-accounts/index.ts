@@ -79,12 +79,15 @@ Deno.serve(async(req)=>{
      return reply(409,{message:'This account has already completed setup or is not a pending staff invitation. Use account recovery if the staff member cannot sign in.'});
    }
  }
- const callback = origin + '/connected/account.html';
+ const callback = (previewOrigin&&!linkMode?handoverOrigin:origin) + '/connected/account.html';
  const path = linkMode ? '/auth/v1/admin/generate_link' : '/auth/v1/invite';
  const generated = await call(path + '?redirect_to=' + encodeURIComponent(callback),
    { ...(linkMode ? { type: 'invite' } : {}), email, data: { display_name: name } }, true);
  if (!generated.ok && !linkMode && generated.data?.error_code === 'email_address_not_authorized') {
    return reply(503,{code:'staff_email_unavailable',message:'The school email sender is not configured for this address.'});
+ }
+ if(!generated.ok&&!linkMode&&generated.status===429){
+   return reply(429,{code:'staff_email_limit',message:'Too many emails. Wait or create a private link.'});
  }
  if(!generated.ok&&!linkMode&&generated.status>=500){
    return reply(503,{code:'staff_email_uncertain',message:'Email delivery could not be confirmed. Check the staff list before creating a private link.'});

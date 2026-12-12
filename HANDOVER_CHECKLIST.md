@@ -13,7 +13,11 @@ The November counts below are historical. The live version includes staff manage
 - [x] Run 16 isolated database checks with rollback, including permissions, attendance, roster, grades, discipline, reports and staff deletion. The separate concurrent roster exercise is outside this count.
 - [x] Create and remove a test teacher twice using the same address. Both attempts preserved the old records and released the email. Verify the email lookup after removal instead of guessing from the anonymised account.
 - [x] Receive an invitation and password reset in a test mailbox. Automatic invitations were enabled for that test address only during the check.
-- [ ] Correct the practice email destination. The first invitation opened localhost. Add the exact account page under Authentication → URL Configuration → Redirect URLs. Use a fresh email. Verify password setup, sign-in, expiry, reuse rejection and recovery. Keep preview access protection on.
+- [x] Correct the practice redirect. A fresh test link reached the intended account page. A second use failed. An isolated teacher set a password, signed out and signed in with the expected role. The test account was removed.
+- [x] Separate staff and student account forms. Verify switching languages preserves the entered email and student ID. Add Kinyarwanda for account, register, reports and staff actions.
+- [x] Test encrypted archives using sample bytes, wrong passwords, damage and an existing destination.
+- [ ] Verify a new email reaches the password form in an actual inbox and browser. Test expiry, including the hosted preview access requirement.
+- [ ] Run the database backup on a trusted machine and restore to a fresh isolated database. Check application rows, account links, policies and ownership. See OPERATIONS_AND_HANDOVER.md.
 - [ ] Check the production account destination separately. Verify approved school email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes.
 - [ ] Confirm school ownership, a backup and restore plan, sample imports, a staff pilot on real devices, support and sign-off. See sections I–K below.
 
