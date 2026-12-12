@@ -2,7 +2,8 @@
 // Do not log requests, passwords, setup codes, sessions, private aliases or upstream bodies.
 Deno.serve(async req=>{
  const origin=req.headers.get('Origin')||'';
- const allowed=origin==='https://ruhukaui.vercel.app'||/^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
+ const handoverOrigin='https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app';
+ const allowed=origin===handoverOrigin||origin==='https://ruhukaui.vercel.app'||/^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'apikey,content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}:{})};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers});
  if(origin&&!allowed)return reply(403,{message:'Use the school sign-in page.'});

@@ -91,7 +91,18 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
   return controls;
  }
 
- let reviewed=null;
+ let reviewed=null,emailAvailable=null;
+ invite.ontoggle=async()=>{
+  if(!invite.open||emailAvailable!==null||send.disabled||reviewed)return;
+  send.disabled=true;
+  try{
+   const settings=await api('/functions/v1/staff-accounts',{method:'POST',body:JSON.stringify({action:'availability'})});
+   if(!valid())return;
+   if(typeof settings?.emailEnabled==='boolean')emailAvailable=settings.emailEnabled;
+   if(emailAvailable===false)say('Automatic email is unavailable. Review the invitation to create a private link.');
+  }catch{ /* An older server can still accept invitations and report availability on send. */ }
+  finally{if(valid())send.disabled=false;}
+ };
  function clearLink(){
   result.hidden=true;
   setupLink.value='';
@@ -115,11 +126,11 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
   if(reviewed!==signature){
    clearLink();
    reviewed=signature;
-   review.textContent='Email a setup link to '+data.display_name+' ('+data.email+') as '+labels[role.value]+'? This role determines which school records they can access.';
-   send.textContent='Send setup link';
+   review.textContent=(emailAvailable===false?'Create a private link for ':'Email a setup link to ')+data.display_name+' ('+data.email+') as '+labels[role.value]+'? This role determines which school records they can access.';
+   send.textContent=emailAvailable===false?'Create private link':'Send setup link';
    return;
   }
-  await submitInvitation(data,'invite');
+  await submitInvitation(data,emailAvailable===false?'invite_link':'invite');
  };
  manual.onclick=async()=>{
   const data=inviteDetails();

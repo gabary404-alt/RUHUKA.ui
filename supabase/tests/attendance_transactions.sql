@@ -87,7 +87,22 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 update public.attendance_records set status='absent',note='New test absence' where id='30000000-0000-4000-8000-000000000001';
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 set local role authenticated;
-select set_config('test.explanation',public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','Clinic appointment')::text,true);
+-- Check the current submission rule, then seed a historical item for review tests.
+do $$ begin
+ perform public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','School code test');
+ raise exception 'FAIL postponed student submission was accepted';
+exception when feature_not_supported then null;
+end $$;
+reset role;
+with historical as (
+ insert into public.workflow_items(item_type,student_id,requested_by,payload)
+ select 'absence_justification',student_id,auth.uid(),
+        jsonb_build_object('attendance_record_id',id,'explanation','Archived test item')
+ from public.attendance_records where id='30000000-0000-4000-8000-000000000001'
+ returning id
+)
+select set_config('test.explanation',id::text,true) from historical;
+set local role authenticated;
 do $$ begin
  if (select count(*) from public.workflow_items where id=current_setting('test.explanation')::uuid)<>1 then raise exception 'FAIL student cannot read own explanation'; end if;
 end $$;
@@ -137,7 +152,22 @@ select public.correct_main_attendance('30000000-0000-4000-8000-000000000001','ab
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 set local role authenticated;
-select set_config('test.rejected',public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','Second request')::text,true);
+-- Check the current submission rule, then seed a historical item for review tests.
+do $$ begin
+ perform public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','School code test');
+ raise exception 'FAIL postponed student submission was accepted';
+exception when feature_not_supported then null;
+end $$;
+reset role;
+with historical as (
+ insert into public.workflow_items(item_type,student_id,requested_by,payload)
+ select 'absence_justification',student_id,auth.uid(),
+        jsonb_build_object('attendance_record_id',id,'explanation','Archived test item')
+ from public.attendance_records where id='30000000-0000-4000-8000-000000000001'
+ returning id
+)
+select set_config('test.rejected',id::text,true) from historical;
+set local role authenticated;
 do $$ declare rejected boolean:=false; begin begin perform public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','Duplicate'); exception when others then rejected:=true; end; if not rejected then raise exception 'FAIL duplicate pending accepted'; end if; end $$;
 
 reset role;
@@ -151,7 +181,22 @@ end $$;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 set local role authenticated;
-select set_config('test.stale',public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','Awaiting review')::text,true);
+-- Check the current submission rule, then seed a historical item for review tests.
+do $$ begin
+ perform public.submit_absence_explanation('30000000-0000-4000-8000-000000000001','School code test');
+ raise exception 'FAIL postponed student submission was accepted';
+exception when feature_not_supported then null;
+end $$;
+reset role;
+with historical as (
+ insert into public.workflow_items(item_type,student_id,requested_by,payload)
+ select 'absence_justification',student_id,auth.uid(),
+        jsonb_build_object('attendance_record_id',id,'explanation','Archived test item')
+ from public.attendance_records where id='30000000-0000-4000-8000-000000000001'
+ returning id
+)
+select set_config('test.stale',id::text,true) from historical;
+set local role authenticated;
 reset role;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 set local role authenticated;

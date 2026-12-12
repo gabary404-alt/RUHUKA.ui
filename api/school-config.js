@@ -3,7 +3,7 @@ const { schoolBackend } = require('../server/school-environment.js');
 
 function schoolConfig(env) {
   const backend = schoolBackend(env);
-  return backend && { ...backend, testWorkspace: env.VERCEL_ENV === 'preview', emailRecoveryEnabled: (env.LDK_EMAIL_RECOVERY_ENABLED ?? (env.VERCEL_ENV === 'preview' ? 'true' : 'false')) === 'true', staffInvitesEnabled: true };
+  return backend && { ...backend, testWorkspace: env.VERCEL_ENV === 'preview', emailRecoveryEnabled: env.LDK_EMAIL_RECOVERY_ENABLED === 'true', staffInvitesEnabled: true };
 }
 
 module.exports = function handler(req, res) {

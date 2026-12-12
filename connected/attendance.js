@@ -78,12 +78,16 @@ async function openWorkspace(version,saved=null){
  const target=saved&&workspaceViews.find(([button,panel])=>panel===saved.view&&!$(button).hidden);
  showView(target?target[1]:'today-desk');
  try{
+  if(target&&saved.view!=='attendance-view'&&saved.view!=='today-desk'){
+   await restoreWorkspaceView(saved,version);
+   if(version!==epoch)return;
+  }
   await refreshClassChoices();
   if(version!==epoch)return;
   $('official-summary').hidden=false;
   $('summary-from').value=$('day').value;
   $('summary-to').value=$('day').value;
-  if(saved&&currentView===saved.view)await restoreWorkspaceView(saved,version);
+  if(saved?.view==='attendance-view'&&currentView===saved.view)await restoreWorkspaceView(saved,version);
   if(version!==epoch)return;
   await overview();
   if(version!==epoch)return;

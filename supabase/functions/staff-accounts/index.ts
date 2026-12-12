@@ -1,7 +1,8 @@
 // No third-party dependencies. Admin credentials stay inside the Edge Function.
 Deno.serve(async(req)=>{
  const origin=req.headers.get('Origin')||'';
- const allowed=origin==='https://ruhukaui.vercel.app'||/^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
+ const handoverOrigin='https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app';
+ const allowed=origin===handoverOrigin||origin==='https://ruhukaui.vercel.app'||/^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',...(allowed?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization,apikey,content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}:{})};
  const reply=(status,data)=>new Response(JSON.stringify(data),{status,headers});
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
@@ -20,11 +21,14 @@ Deno.serve(async(req)=>{
 
  const linkMode = input?.action === 'invite_link';
  const productionOrigin = 'https://ruhukaui.vercel.app';
- const previewOrigin = /^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
+ const previewOrigin = origin===handoverOrigin || /^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
  const matchingWorkspace =
    (origin === productionOrigin && url === 'https://jsqiqxflgokfdooogcst.supabase.co') ||
    (previewOrigin && url === 'https://utbgxbweuustxmacpcuj.supabase.co');
  if (!matchingWorkspace) return reply(403, { message: 'Open Staff access from the school portal or its isolated test preview.' });
+ if(input?.action==='availability'&&Object.keys(input).length===1){
+   return reply(200,{emailEnabled:Deno.env.get('RUHUKA_STAFF_INVITES_ENABLED')==='true'});
+ }
  if(input?.action==='delete'){
    const id=input.target_user;
    if(Object.keys(input).length!==2||typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)){
@@ -43,9 +47,11 @@ Deno.serve(async(req)=>{
        body:JSON.stringify({should_soft_delete:true})
      });
      if(response.ok){
-       const body=await response.json();
-       const old=body.user??body;
-       emailReleased=old.id===id&&Boolean(old.deleted_at)&&!old.email;
+       // Supabase may return an anonymised address. Check the original address instead.
+       if(target.email){
+         const check=await call('/rest/v1/rpc/staff_email_lookup',{email_address:target.email});
+         emailReleased=check.ok&&check.data===null;
+       }
      }
    }catch{/* Access has already been revoked. Report the incomplete release separately. */}
    return reply(200,{deleted:true,emailReleased});

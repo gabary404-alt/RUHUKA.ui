@@ -173,3 +173,23 @@ test('Manage staff searches, filters disabled accounts and reviews edits before 
   await submit();
   assert.deepEqual(saved, [{target_user:'a',display_name:'Alice Smith',staff_roles:['dean'],enabled:false}]);
 });
+test('manual invitation is offered before sending when the server has email disabled',async()=>{
+ const context={document:{createElement},RUHUKA_CONFIG:{staffInvitesEnabled:true}};
+ vm.runInNewContext(fs.readFileSync('connected/staff-accounts.js','utf8'),context);
+ const host=createElement('main'),calls=[];
+ const panel=context.mountStaffAccounts(host,async(path,options)=>{
+  if(path.endsWith('staff_directory'))return [];
+  calls.push(JSON.parse(options.body).action);
+  return {emailEnabled:false};
+ },()=>true);
+ await panel.ready;
+ const elements=descendants(host),invite=elements.find(x=>x.tag==='details');
+ invite.open=true;
+ await invite.ontoggle();
+ elements.find(x=>x.type==='text').value='Synthetic';
+ elements.find(x=>x.type==='email').value='example@example.test';
+ elements.find(x=>x.tag==='select').value='teacher';
+ await elements.find(x=>x.tag==='form').onsubmit({preventDefault(){}});
+ assert.ok(elements.some(x=>x.textContent==='Create private link'));
+ assert.deepEqual(calls,['availability']);
+});

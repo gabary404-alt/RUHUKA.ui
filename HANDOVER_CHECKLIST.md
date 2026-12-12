@@ -1,10 +1,23 @@
 # RUHUKA first handover checklist
 
-Updated: 13 November 2026 (Africa/Kigali). Owner: project director; implementation: Codex.
+Original tracker: 13 November 2026 (Africa/Kigali). Owner: project director; implementation: Codex.
 
 This is the delivery tracker. A checked item means the specifically stated outcome was verified, not that its whole feature is production-ready. Open items may already have partial code. Each working session picks the next dependency-ready item, records evidence and reports completed IDs, blockers and any owner action. Reopen a checked item when later changes invalidate its evidence. No calendar promise overrides acceptance checks.
 
-## Current position
+## December handover review
+
+The November counts below are historical. The live version includes staff management, bilingual navigation and role summaries. The new review branch is separate from the illustrated book.
+
+- [x] Recheck production counts. One Headmaster, no students or classes. No other live users were created for this review.
+- [x] Verify a slow Headmaster refresh in a local browser with sample data. The login form stayed hidden until the session check finished.
+- [x] Run 16 isolated database checks with rollback, including permissions, attendance, roster, grades, discipline, reports and staff deletion. The separate concurrent roster exercise is outside this count.
+- [x] Create and remove a test teacher twice using the same address. Both attempts preserved the old records and released the email. Verify the email lookup after removal instead of guessing from the anonymised account.
+- [x] Receive an invitation and password reset in a test mailbox. Automatic invitations were enabled for that test address only during the check.
+- [ ] Correct the practice email destination. The first invitation opened localhost. Add the exact account page under Authentication → URL Configuration → Redirect URLs. Use a fresh email. Verify password setup, sign-in, expiry, reuse rejection and recovery. Keep preview access protection on.
+- [ ] Check the production account destination separately. Verify approved school email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes.
+- [ ] Confirm school ownership, a backup and restore plan, sample imports, a staff pilot on real devices, support and sign-off. See sections I–K below.
+
+## November snapshot
 
 PR #10 is being prepared for director testing on the live domain, not school handover. Production is still main commit 82bc3a2a39b6ed490a8b72097518721918e46a33 until the director merges. The reviewed starting preview is ff824630edc542dbd3b42ac11673b5bce858bb42. The 13 November public design, real campus map, visible chat Close button and same-tab navigation are included.
 

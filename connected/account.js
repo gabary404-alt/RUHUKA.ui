@@ -46,7 +46,7 @@ async function initialise() {
   }
 }
 $('request-panel').hidden=config.emailRecoveryEnabled!==true;
-if(config.emailRecoveryEnabled===true&&!location.hash&&!fragment.toString()){
+if(config.emailRecoveryEnabled===true&&!fragment.toString()){
  say('Students can use a school code. Staff can request a password reset below.');
 }
 $('recovery-send').disabled=config.emailRecoveryEnabled!==true;

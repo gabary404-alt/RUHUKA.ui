@@ -49,7 +49,7 @@ test('a pending staff invitation can be renewed without rewriting roles',async()
 
 test('staff removal releases the address only after access revocation, preserving history',async()=>{
  const id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
- const directory={body:[{id,can_delete:true}]};
+ const directory={body:[{id,can_delete:true,email:'old@example.test'}]};
  const input={action:'delete',target_user:id};
  const blocked=setup([{}, {body:[{id,can_delete:false}]}]);
  assert.equal((await blocked.send(input)).status,403);
@@ -57,8 +57,8 @@ test('staff removal releases the address only after access revocation, preservin
  const changed=setup([{},directory,{status:403}]);
  assert.equal((await changed.send(input)).status,409);
  assert.equal(changed.calls.length,3);
- for(const result of [{status:503},{body:{id,deleted_at:'today',email:''}}]){
-  const s=setup([{},directory,{body:{deleted:true}},result],false);
+ for(const result of [{status:503},{body:{id,deleted_at:'today',email:'retired@example.test'}}]){
+  const s=setup([{},directory,{body:{deleted:true}},result,{body:null}],false);
   const response=await s.send(input);
   assert.deepEqual(await response.json(),{deleted:true,emailReleased:!result.status});
   assert.match(s.calls[2].url,/rpc\/staff_account_delete$/);
@@ -67,4 +67,23 @@ test('staff removal releases the address only after access revocation, preservin
   assert.deepEqual(JSON.parse(s.calls[3].options.body),{should_soft_delete:true});
   assert.ok(s.calls[3].url.endsWith('/admin/users/'+id));
  }
+});
+test('invitation availability is reported only after a Headmaster check',async()=>{
+ for(const enabled of [true,false]){
+  const account=setup([{},{}],enabled);
+  const response=await account.send({action:'availability'});
+  assert.deepEqual(await response.json(),{emailEnabled:enabled});
+  assert.equal(account.calls.length,2);
+ }
+ const unauthorized=setup([{}, {status:403}]);
+ assert.equal((await unauthorized.send({action:'availability'})).status,403);
+});
+test('the stable handover address works only with the isolated school service', async()=>{
+ const origin='https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app';
+ const data={action:'availability'};
+ const allowed=setup([{},{}],false,origin,'https://utbgxbweuustxmacpcuj.supabase.co');
+ const response=await allowed.send(data);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('Access-Control-Allow-Origin'),origin);
+ assert.equal((await setup([{},{}],true,origin).send(data)).status,403);
 });
