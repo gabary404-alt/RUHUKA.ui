@@ -50,6 +50,7 @@ test('Headmaster can send a setup link and use a manual fallback when email is u
   const elements = descendants(host);
   const invite = elements.find(node => node.tag === 'details');
   assert.equal(invite.open, false);
+  invite.open=true;
   const form = elements.find(node => node.tag === 'form');
   const review = elements.find(node => node.textContent === 'Review invitation');
   const send = elements.find(node => node.textContent === 'Send invite by email');
@@ -105,10 +106,10 @@ test('staff deletion requires confirmation and removes only the chosen account',
   const deletes = [];
   const panel = context.mountStaffAccounts(host, async (path, options) => {
     if (path.endsWith('staff_directory')) return directory;
-    assert.equal(path, '/rest/v1/rpc/staff_account_delete');
+    assert.equal(path, '/functions/v1/staff-accounts');
     deletes.push(JSON.parse(options.body));
     directory = [headmaster];
-    return { deleted: true };
+    return { deleted: true, emailReleased: true };
   }, () => true);
   await panel.ready;
 
@@ -126,11 +127,11 @@ test('staff deletion requires confirmation and removes only the chosen account',
   open.onclick();
   await confirm.onclick();
 
-  assert.deepEqual(deletes, [{ target_user: teacher.id }]);
+  assert.deepEqual(deletes, [{ action: 'delete', target_user: teacher.id }]);
   const rendered = descendants(host).map(node => node.textContent);
   assert.ok(!rendered.includes(teacher.display_name));
   assert.ok(rendered.includes(headmaster.display_name));
-  assert.ok(rendered.includes('Staff account deleted. Past school records were kept.'));
+  assert.ok(rendered.includes('Staff account deleted. Past school records were kept. You can invite this email again.'));
 });
 
 test('Manage staff searches, filters disabled accounts and reviews edits before saving', async () => {
@@ -172,4 +173,24 @@ test('Manage staff searches, filters disabled accounts and reviews edits before 
   assert.equal(saved.length, 0);
   await submit();
   assert.deepEqual(saved, [{target_user:'a',display_name:'Alice Smith',staff_roles:['dean'],enabled:false}]);
+});
+test('manual invitation is offered before sending when the server has email disabled',async()=>{
+ const context={document:{createElement},RUHUKA_CONFIG:{staffInvitesEnabled:true}};
+ vm.runInNewContext(fs.readFileSync('connected/staff-accounts.js','utf8'),context);
+ const host=createElement('main'),calls=[];
+ const panel=context.mountStaffAccounts(host,async(path,options)=>{
+  if(path.endsWith('staff_directory'))return [];
+  calls.push(JSON.parse(options.body).action);
+  return {emailEnabled:false};
+ },()=>true);
+ await panel.ready;
+ const elements=descendants(host),invite=elements.find(x=>x.tag==='details');
+ invite.open=true;
+ await invite.ontoggle();
+ elements.find(x=>x.type==='text').value='Synthetic';
+ elements.find(x=>x.type==='email').value='example@example.test';
+ elements.find(x=>x.tag==='select').value='teacher';
+ await elements.find(x=>x.tag==='form').onsubmit({preventDefault(){}});
+ assert.ok(elements.some(x=>x.textContent==='Create private link'));
+ assert.deepEqual(calls,['availability']);
 });

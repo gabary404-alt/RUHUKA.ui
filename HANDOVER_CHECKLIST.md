@@ -1,10 +1,30 @@
 # RUHUKA first handover checklist
 
-Updated: 13 November 2026 (Africa/Kigali). Owner: project director; implementation: Codex.
+Original tracker: 13 November 2026 (Africa/Kigali). Owner: project director; implementation: Codex.
 
 This is the delivery tracker. A checked item means the specifically stated outcome was verified, not that its whole feature is production-ready. Open items may already have partial code. Each working session picks the next dependency-ready item, records evidence and reports completed IDs, blockers and any owner action. Reopen a checked item when later changes invalidate its evidence. No calendar promise overrides acceptance checks.
 
-## Current position
+## December handover review
+
+The November counts below are historical. The live version includes staff management, bilingual navigation and role summaries. The new review branch is separate from the illustrated book.
+
+- [x] Recheck production counts. One Headmaster, no students or classes. No other live users were created for this review.
+- [x] Verify a slow Headmaster refresh in a local browser with sample data. The login form stayed hidden until the session check finished.
+- [x] Run 16 isolated database checks with rollback, including permissions, attendance, roster, grades, discipline, reports and staff deletion. The separate concurrent roster exercise is outside this count.
+- [x] Create and remove a test teacher twice using the same address. Both attempts preserved the old records and released the email. Verify the email lookup after removal instead of guessing from the anonymised account.
+- [x] Receive an invitation and password reset in a test mailbox. Automatic invitations were enabled for that test address only during the check.
+- [x] Correct the practice redirect. A fresh test link reached the intended account page. A second use failed. An isolated teacher set a password, signed out and signed in with the expected role. The test account was removed.
+- [x] Separate staff and student account forms. Verify switching languages preserves the entered email and student ID. Add Kinyarwanda for account, register, reports and staff actions.
+- [x] Test encrypted archives using sample bytes, wrong passwords, damage and an existing destination.
+- [x] On 12 December, the tester opened a fresh reset email after signing in to the protected preview and saved a new password. The practice account has the Student role.
+- [x] On 12 December, the tester confirmed successful sign-in with the new password through the practice student sign-in page.
+- [ ] Check reset link expiry and verify recovery separately for staff. Opening a link before Vercel sign-in may require requesting a fresh one.
+- [x] On 12 December, GitHub restored an encrypted PostgreSQL backup to a second isolated database with fictional users. Compared school tables, roles, history, attendance and policy counts. Tested staff deletion permissions. The school still needs a separate recovery exercise covering real infrastructure and Auth backups. See OPERATIONS_AND_HANDOVER.md.
+- [x] Both invite and recovery redirect checks reach the correct live and practice account pages. No password change was made to the live Headmaster account.
+- [ ] Verify approved production email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes. Preview connection settings must be scoped to each review branch.
+- [ ] Confirm school ownership, a backup and restore plan, sample imports, a staff pilot on real devices, support and sign-off. See sections I–K below.
+
+## November snapshot
 
 PR #10 is being prepared for director testing on the live domain, not school handover. Production is still main commit 82bc3a2a39b6ed490a8b72097518721918e46a33 until the director merges. The reviewed starting preview is ff824630edc542dbd3b42ac11673b5bce858bb42. The 13 November public design, real campus map, visible chat Close button and same-tab navigation are included.
 

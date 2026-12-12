@@ -51,3 +51,51 @@ test('ambiguous links with both session and one-time credentials make no Auth re
  assert.equal(s.nodes['password-panel'].hidden,true);
  assert.equal(s.calls.length,0);
 });
+
+test('unconfigured recovery hides the unavailable form without blocking codes',()=>{
+ const s=setup('',[],{url:'https://test.invalid',key:'public',emailRecoveryEnabled:false});
+ assert.equal(s.nodes['request-panel'].hidden,true);
+ assert.equal(s.nodes['recovery-send'].disabled,true);
+ assert.equal(s.calls.length,0);
+});
+
+test('staff and student recovery options never show both forms and clear codes when leaving',()=>{
+ const s=setup();
+ assert.equal(s.nodes['request-panel'].hidden,false);
+ assert.equal(s.nodes['student-code-panel'].hidden,true);
+ s.nodes['student-choice'].onclick();
+ assert.equal(s.nodes['request-panel'].hidden,true);
+ assert.equal(s.nodes['student-code-panel'].hidden,false);
+ s.nodes['school-code'].value='temporary';
+ s.nodes['staff-choice'].onclick();
+ assert.equal(s.nodes['school-code'].value,'');
+ assert.equal(s.nodes['request-panel'].hidden,false);
+});
+test('preview resets use the registered stable address and surface rate limits',async()=>{
+ const s=setup('',[{status:429}],{testWorkspace:true,url:'https://test.invalid',key:'public',emailRecoveryEnabled:true});
+ s.nodes['recovery-email'].value='test@example.test';
+ await s.nodes['recovery-request'].onsubmit({preventDefault(){}});
+ assert.equal(new URL(s.calls[0].url).searchParams.get('redirect_to'),'https://ruhukaui-git-codex-ldk-handover-izere-osees-projects.vercel.app/connected/account.html');
+ assert.match(s.nodes['account-status'].textContent,/Too many requests/);
+ assert.equal(s.nodes['recovery-send'].disabled,false);
+});
+test('recovery screen does not show obsolete contradictory instructions',()=>{
+ const html=fs.readFileSync('connected/account.html','utf8');
+ assert.doesNotMatch(html,/Email recovery is not enabled yet/);
+ assert.match(html,/id="password-panel" hidden/);
+});
+
+test('expired reset emails explain how to recover and never open password entry',async()=>{
+ for(const [hash,responses] of [
+  ['#error=access_denied&error_code=otp_expired&error_description=Expired',[]],
+  ['#type=recovery&token_hash=expired-reset-example-1234',[{ok:false,status:403}]]
+ ]){
+  const count=responses.length;
+  const s=setup(hash,responses);
+  await s.settle();
+  assert.equal(s.replaced,'/connected/account.html');
+  assert.equal(s.nodes['password-panel'].hidden,true);
+  assert.equal(s.calls.length,count);
+  assert.match(s.nodes['account-status'].textContent,/expired.*Request a new link/);
+ }
+});
