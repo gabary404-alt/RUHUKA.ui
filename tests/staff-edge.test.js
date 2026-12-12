@@ -46,3 +46,25 @@ test('a pending staff invitation can be renewed without rewriting roles',async()
  assert.equal((await confirmed.send(input)).status,409);
  assert.equal(confirmed.calls.some(call=>call.url.includes('/auth/v1/invite')),false);
 });
+
+test('staff removal releases the address only after access revocation, preserving history',async()=>{
+ const id='aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+ const directory={body:[{id,can_delete:true}]};
+ const input={action:'delete',target_user:id};
+ const blocked=setup([{}, {body:[{id,can_delete:false}]}]);
+ assert.equal((await blocked.send(input)).status,403);
+ assert.equal(blocked.calls.length,2);
+ const changed=setup([{},directory,{status:403}]);
+ assert.equal((await changed.send(input)).status,409);
+ assert.equal(changed.calls.length,3);
+ for(const result of [{status:503},{body:{id,deleted_at:'today',email:''}}]){
+  const s=setup([{},directory,{body:{deleted:true}},result],false);
+  const response=await s.send(input);
+  assert.deepEqual(await response.json(),{deleted:true,emailReleased:!result.status});
+  assert.match(s.calls[2].url,/rpc\/staff_account_delete$/);
+  assert.equal(s.calls[2].options.headers.Authorization,'Bearer user-token');
+  assert.equal(s.calls[3].options.method,'DELETE');
+  assert.deepEqual(JSON.parse(s.calls[3].options.body),{should_soft_delete:true});
+  assert.ok(s.calls[3].url.endsWith('/admin/users/'+id));
+ }
+});

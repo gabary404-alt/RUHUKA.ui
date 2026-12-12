@@ -222,3 +222,29 @@ test('revoked school access prevents restoring private workspace',async()=>{
  assert.equal(portal.nodes.workspace.hidden,true);
  assert.match(portal.nodes.notice.textContent,/Sign in again/);
 });
+
+test('login stays hidden until the saved session is checked, even with a slow response',async()=>{
+ const html=fs.readFileSync('connected/index.html','utf8');
+ assert.match(html,/<section id="login" hidden>/);
+ assert.match(html,/<section id="workspace" hidden>/);
+ const tab=new Map([['ruhuka-school-session-v1:https://test.invalid',JSON.stringify({userId:'u',refreshToken:'existing',view:'attendance-view'})]]);
+ let resume;
+ const portal=setup([new Promise(resolve=>{resume=resolve}),{data:[{is_active:true}]},{data:[{role:'headmaster'}]},{data:{roles:['headmaster']}},{data:[]},{data:[]}],undefined,tab);
+ assert.equal(portal.nodes.login.hidden,true);
+ assert.equal(portal.nodes.workspace.hidden,true);
+ assert.doesNotMatch(portal.nodes['portal-label'].textContent,/sign in/i);
+ resume({data:{access_token:'session',refresh_token:'new',user:{id:'u'}}});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(portal.nodes.login.hidden,true);
+ assert.equal(portal.nodes.workspace.hidden,false);
+ assert.equal(portal.nodes['attendance-view'].hidden,false);
+ assert.equal(portal.nodes['today-desk'].hidden,true);
+});
+test('expired session displays sign-in again and clears stale credentials',async()=>{
+ const tab=new Map([['ruhuka-school-session-v1:https://test.invalid',JSON.stringify({userId:'u',refreshToken:'expired'})]]);
+ const portal=setup([{ok:false,status:400}],undefined,tab);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(portal.nodes.login.hidden,false);
+ assert.equal(portal.nodes.workspace.hidden,true);
+ assert.equal(tab.size,0);
+});

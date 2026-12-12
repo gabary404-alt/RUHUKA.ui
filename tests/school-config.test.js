@@ -23,7 +23,7 @@ test('preview school configuration is disabled unless both isolated settings are
   ]) assert.equal(schoolConfig({ ...env, ...overrides }), null);
   assert.equal(schoolConfig({ VERCEL_ENV: 'preview' }), null);
   assert.deepEqual(schoolConfig(env), {
-    url: testUrl, key: testKey, testWorkspace: true, emailRecoveryEnabled: false, staffInvitesEnabled: true
+    url: testUrl, key: testKey, testWorkspace: true, emailRecoveryEnabled: true, staffInvitesEnabled: true
   });
   assert.deepEqual(schoolConfig({ ...env, VERCEL_ENV: 'production' }), production);
 });
@@ -40,4 +40,11 @@ test('school config does not cache or accept mutations', () => {
   assert.equal(headers.Allow, 'GET');
   assert.equal(status, 405);
   assert.equal(ended, true);
+});
+
+test('email recovery requires an explicit switch for each deployment',()=>{
+ const env={VERCEL_ENV:'production'};
+ assert.equal(schoolConfig(env).emailRecoveryEnabled,false);
+ assert.equal(schoolConfig({...env,LDK_EMAIL_RECOVERY_ENABLED:'false'}).emailRecoveryEnabled,false);
+ assert.equal(schoolConfig({...env,LDK_EMAIL_RECOVERY_ENABLED:'true'}).emailRecoveryEnabled,true);
 });

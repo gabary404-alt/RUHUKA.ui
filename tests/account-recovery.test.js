@@ -51,3 +51,10 @@ test('ambiguous links with both session and one-time credentials make no Auth re
  assert.equal(s.nodes['password-panel'].hidden,true);
  assert.equal(s.calls.length,0);
 });
+
+test('unconfigured recovery hides the unavailable form without blocking codes',()=>{
+ const s=setup('',[],{url:'https://test.invalid',key:'public',emailRecoveryEnabled:false});
+ assert.equal(s.nodes['request-panel'].hidden,true);
+ assert.equal(s.nodes['recovery-send'].disabled,true);
+ assert.equal(s.calls.length,0);
+});

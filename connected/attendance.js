@@ -25,7 +25,7 @@ function writeTabSession(state){
  try{if(state)sessionStorage.setItem(tabKey,JSON.stringify(state));else sessionStorage.removeItem(tabKey);}catch{}
 }
 function saveTabSession(){
- if(!user||!refreshToken)return;
+ if(restoring||!user||!refreshToken)return;
  const register=currentView==='attendance-view'&&loaded
    ? {cls:loaded.cls,day:loaded.day,kind:loaded.kind,lesson:loaded.lesson}
    : null;
@@ -44,7 +44,7 @@ async function renewSession(){
  if(!data.access_token||!data.refresh_token)throw Error('The portal could not restore the session. Try reloading.');
  token=data.access_token;refreshToken=data.refresh_token;
  const saved=readTabSession();
- if(user)saveTabSession();else if(saved)writeTabSession({...saved,refreshToken});
+ if(user&&!restoring)saveTabSession();else if(saved)writeTabSession({...saved,refreshToken});
  return data.user;})().finally(()=>{refreshing=null;});}return refreshing;
 }
 async function request(path,options={},retried=false){
@@ -74,14 +74,16 @@ async function openWorkspace(version,saved=null){
  const title=studentOnly?'Student Portal':roles.some(r=>['headmaster','dean','discipline_officer'].includes(r))?'Admin Portal':'Staff Portal';$('portal-label').textContent=title;$('portal-title').textContent=title;document.title=title+' · Lycée de Kigali';$('workspace').dataset.layout=title==='Admin Portal'?'board':'';$('open-attendance').hidden=studentOnly;$('open-my-records').hidden=!studentOnly;
  
  $('overview-panel').hidden=studentOnly;$('refresh').hidden=studentOnly;
- if(studentOnly){notify('Signed in. Open My records to view your school information.');await $('open-my-records').onclick();return;}showView('today-desk');
+ if(studentOnly){notify('Signed in. Open My records to view your school information.');await $('open-my-records').onclick();return;}
+ const target=saved&&workspaceViews.find(([button,panel])=>panel===saved.view&&!$(button).hidden);
+ showView(target?target[1]:'today-desk');
  try{
   await refreshClassChoices();
   if(version!==epoch)return;
   $('official-summary').hidden=false;
   $('summary-from').value=$('day').value;
   $('summary-to').value=$('day').value;
-  if(saved)await restoreWorkspaceView(saved,version);
+  if(saved&&currentView===saved.view)await restoreWorkspaceView(saved,version);
   if(version!==epoch)return;
   await overview();
   if(version!==epoch)return;
@@ -111,7 +113,20 @@ async function restoreWorkspaceView(saved,version){
 
 async function restoreTabSession(){
  const saved=readTabSession();
- if(restoring||user||!saved?.refreshToken||!saved.userId)return;
+ if(restoring||user)return;
+ if(!saved?.refreshToken||!saved.userId){
+  if($('login').hidden){
+   $('login').hidden=false;
+   $('portal-label').textContent='School sign in';
+   document.title='School sign in · Lycée de Kigali';
+  }
+  notify('Use your assigned school account.');
+  return;
+ }
+ $('login').hidden=true;
+ $('workspace').hidden=true;
+ $('portal-label').textContent='School workspace';
+ document.title='School workspace · Lycée de Kigali';
  restoring=true;
  const version=++epoch;
  refreshToken=saved.refreshToken;

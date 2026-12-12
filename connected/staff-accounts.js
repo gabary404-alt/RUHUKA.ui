@@ -69,21 +69,21 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
   open.type=confirm.type=cancel.type='button';
   open.setAttribute('aria-label','Delete account for '+(person.display_name||person.email||'this staff member'));
   review.hidden=true;
-  review.append(el('p','Delete '+(person.display_name||'this account')+(person.email?' ('+person.email+')':'')+'? This ends school access and removes the account from the staff list. Past school records stay. This cannot be undone here, and the email stays reserved.'),cancel,confirm);
+  review.append(el('p','Delete '+(person.display_name||'this account')+(person.email?' ('+person.email+')':'')+'? This ends school access and removes the account from the staff list. Past school records stay. This cannot be undone. A new invitation will require a new password. To pause access temporarily, disable the account instead.'),cancel,confirm);
   open.onclick=()=>{open.hidden=true;review.hidden=false;cancel.focus();};
   cancel.onclick=()=>{review.hidden=true;open.hidden=false;open.focus();};
   confirm.onclick=async()=>{
    if(!valid()||confirm.disabled)return;
    cancel.disabled=confirm.disabled=true;
    try{
-    const result=await api('/rest/v1/rpc/staff_account_delete',{method:'POST',body:JSON.stringify({target_user:person.id})});
+    const result=await api('/functions/v1/staff-accounts',{method:'POST',body:JSON.stringify({action:'delete',target_user:person.id})});
     if(!valid())return;
     if(result?.deleted!==true)throw new Error('Deletion could not be confirmed. Refresh staff accounts before trying again.');
     card.remove();
     cards=cards.filter(entry=>entry.person.id!==person.id);
     applyFilters();
     refresh.focus();
-    say('Staff account deleted. Past school records were kept.');
+    say(result.emailReleased?'Staff account deleted. Past school records were kept. You can invite this email again.':'Access removed. We could not confirm email release. Contact support before inviting this address again.');
     await load();
    }catch(e){say(e.message)}finally{cancel.disabled=confirm.disabled=false;}
   };
@@ -143,9 +143,9 @@ function mountStaffAccounts(host,api,current){let stopped=false;const valid=()=>
    await load();
   }catch(error){
    if(!valid())return;
-   if(action==='invite'&&(error.code==='staff_email_unavailable'||/^Automatic invitation emails are not enabled/.test(error.message))){
+   if(action==='invite'&&(error.code==='staff_email_uncertain'||error.code==='staff_email_unavailable'||/^Automatic invitation emails are not enabled/.test(error.message))){
     manual.hidden=false;
-    say('Automatic email is not set up for this workspace. You can create a link and send it manually.');
+    say(error.code==='staff_email_uncertain'?error.message:'Automatic email is not set up for this workspace. You can create a link and send it manually.');
     manual.focus();
    }else say(error.message);
   }finally{send.disabled=manual.disabled=fields.email.disabled=fields.display_name.disabled=role.disabled=false;}

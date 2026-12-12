@@ -105,10 +105,10 @@ test('staff deletion requires confirmation and removes only the chosen account',
   const deletes = [];
   const panel = context.mountStaffAccounts(host, async (path, options) => {
     if (path.endsWith('staff_directory')) return directory;
-    assert.equal(path, '/rest/v1/rpc/staff_account_delete');
+    assert.equal(path, '/functions/v1/staff-accounts');
     deletes.push(JSON.parse(options.body));
     directory = [headmaster];
-    return { deleted: true };
+    return { deleted: true, emailReleased: true };
   }, () => true);
   await panel.ready;
 
@@ -126,11 +126,11 @@ test('staff deletion requires confirmation and removes only the chosen account',
   open.onclick();
   await confirm.onclick();
 
-  assert.deepEqual(deletes, [{ target_user: teacher.id }]);
+  assert.deepEqual(deletes, [{ action: 'delete', target_user: teacher.id }]);
   const rendered = descendants(host).map(node => node.textContent);
   assert.ok(!rendered.includes(teacher.display_name));
   assert.ok(rendered.includes(headmaster.display_name));
-  assert.ok(rendered.includes('Staff account deleted. Past school records were kept.'));
+  assert.ok(rendered.includes('Staff account deleted. Past school records were kept. You can invite this email again.'));
 });
 
 test('Manage staff searches, filters disabled accounts and reviews edits before saving', async () => {

@@ -17,14 +17,40 @@ Deno.serve(async(req)=>{
  const identity=await fetch(url+'/auth/v1/user',{headers:userHeaders,signal:AbortSignal.timeout(10000)});if(!identity.ok)return reply(401,{message:'Sign in again.'});
  const directory=await call('/rest/v1/rpc/staff_directory',{});if(!directory.ok)return reply(403,{message:'Headmaster access required.'});
  const raw=await req.text();if(raw.length>8192)return reply(413,{message:'Request is too large.'});const input=JSON.parse(raw);
- if(!input||!['invite','invite_link'].includes(input.action)||Object.keys(input).some(k=>!['action','email','display_name','roles'].includes(k)))return reply(400,{message:'Invalid staff invitation.'});
- const linkMode = input.action === 'invite_link';
+
+ const linkMode = input?.action === 'invite_link';
  const productionOrigin = 'https://ruhukaui.vercel.app';
  const previewOrigin = /^https:\/\/ruhuka-[a-z0-9-]+-izere-osees-projects\.vercel\.app$/.test(origin);
  const matchingWorkspace =
    (origin === productionOrigin && url === 'https://jsqiqxflgokfdooogcst.supabase.co') ||
    (previewOrigin && url === 'https://utbgxbweuustxmacpcuj.supabase.co');
  if (!matchingWorkspace) return reply(403, { message: 'Open Staff access from the school portal or its isolated test preview.' });
+ if(input?.action==='delete'){
+   const id=input.target_user;
+   if(Object.keys(input).length!==2||typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)){
+     return reply(400,{message:'Choose a staff account.'});
+   }
+   const target=Array.isArray(directory.data)&&directory.data.find(row=>row.id===id);
+   if(target?.can_delete!==true)return reply(403,{message:'This account cannot be deleted.'});
+   // The caller-scoped RPC verifies roles again, revokes sessions and records the audit event.
+   const removed=await call('/rest/v1/rpc/staff_account_delete',{target_user:id});
+   if(!removed.ok||removed.data?.deleted!==true)return reply(409,{message:'Refresh staff accounts and check access before retrying.'});
+   // Retain the original user ID for historical references. Never hard-delete a school identity.
+   let emailReleased=false;
+   try{
+     const response=await fetch(url+'/auth/v1/admin/users/'+id,{
+       method:'DELETE',headers:adminHeaders,signal:AbortSignal.timeout(10000),
+       body:JSON.stringify({should_soft_delete:true})
+     });
+     if(response.ok){
+       const body=await response.json();
+       const old=body.user??body;
+       emailReleased=old.id===id&&Boolean(old.deleted_at)&&!old.email;
+     }
+   }catch{/* Access has already been revoked. Report the incomplete release separately. */}
+   return reply(200,{deleted:true,emailReleased});
+ }
+ if(!input||!['invite','invite_link'].includes(input.action)||Object.keys(input).some(k=>!['action','email','display_name','roles'].includes(k)))return reply(400,{message:'Invalid staff invitation.'});
  if (!linkMode && Deno.env.get('RUHUKA_STAFF_INVITES_ENABLED') !== 'true') {
    return reply(503, { code: 'staff_email_unavailable', message: 'Automatic invitation emails are not enabled. Create a setup link manually.' });
  }
@@ -53,6 +79,9 @@ Deno.serve(async(req)=>{
    { ...(linkMode ? { type: 'invite' } : {}), email, data: { display_name: name } }, true);
  if (!generated.ok && !linkMode && generated.data?.error_code === 'email_address_not_authorized') {
    return reply(503,{code:'staff_email_unavailable',message:'The school email sender is not configured for this address.'});
+ }
+ if(!generated.ok&&!linkMode&&generated.status>=500){
+   return reply(503,{code:'staff_email_uncertain',message:'Email delivery could not be confirmed. Check the staff list before creating a private link.'});
  }
  if (!generated.ok) return reply(generated.status === 429 ? 429 : 400, {
    message: linkMode ? 'Could not create a setup link. Refresh the staff list before trying again.' : 'Invitation could not be sent. Check school email delivery settings and try again.'
