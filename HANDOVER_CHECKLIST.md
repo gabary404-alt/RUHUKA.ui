@@ -16,7 +16,8 @@ The November counts below are historical. The live version includes staff manage
 - [x] Correct the practice redirect. A fresh test link reached the intended account page. A second use failed. An isolated teacher set a password, signed out and signed in with the expected role. The test account was removed.
 - [x] Separate staff and student account forms. Verify switching languages preserves the entered email and student ID. Add Kinyarwanda for account, register, reports and staff actions.
 - [x] Test encrypted archives using sample bytes, wrong passwords, damage and an existing destination.
-- [ ] Verify a new email reaches the password form in an actual inbox and browser. Test expiry, including the hosted preview access requirement.
+- [x] On 12 December, the tester opened a fresh reset email after signing in to the protected preview and saved a new password. The practice account has the Student role.
+- [ ] Confirm student sign-in with the new password, check expiry and verify recovery separately for staff. Opening a link before Vercel sign-in may require requesting a fresh one.
 - [ ] Run the database backup on a trusted machine and restore to a fresh isolated database. Check application rows, account links, policies and ownership. See OPERATIONS_AND_HANDOVER.md.
 - [x] Both invite and recovery redirect checks reach the correct live and practice account pages. No password change was made to the live Headmaster account.
 - [ ] Verify approved production email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes. Preview connection settings must be scoped to each review branch.
