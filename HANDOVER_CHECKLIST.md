@@ -19,7 +19,7 @@ The November counts below are historical. The live version includes staff manage
 - [x] On 12 December, the tester opened a fresh reset email after signing in to the protected preview and saved a new password. The practice account has the Student role.
 - [x] On 12 December, the tester confirmed successful sign-in with the new password through the practice student sign-in page.
 - [ ] Check reset link expiry and verify recovery separately for staff. Opening a link before Vercel sign-in may require requesting a fresh one.
-- [ ] Run the database backup on a trusted machine and restore to a fresh isolated database. Check application rows, account links, policies and ownership. See OPERATIONS_AND_HANDOVER.md.
+- [x] On 12 December, GitHub restored an encrypted PostgreSQL backup to a second isolated database with fictional users. Compared school tables, roles, history, attendance and policy counts. Tested staff deletion permissions. The school still needs a separate recovery exercise covering real infrastructure and Auth backups. See OPERATIONS_AND_HANDOVER.md.
 - [x] Both invite and recovery redirect checks reach the correct live and practice account pages. No password change was made to the live Headmaster account.
 - [ ] Verify approved production email delivery before enabling LDK_EMAIL_RECOVERY_ENABLED=true. Deploy the reviewed staff function before publishing the portal changes. Preview connection settings must be scoped to each review branch.
 - [ ] Confirm school ownership, a backup and restore plan, sample imports, a staff pilot on real devices, support and sign-off. See sections I–K below.

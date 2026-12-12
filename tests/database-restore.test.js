@@ -42,6 +42,7 @@ test('encrypted school database restores into an empty database with roles and h
  fs.writeFileSync(dir+'/restore.list',list.join('\n'));
  run('pg_restore',['--use-list',dir+'/restore.list','--exit-on-error','--single-transaction','--no-owner','-d','restored',file+'.dump']);
  const check=`select count(*) from pg_tables where schemaname in ('public','private');
+ select schemaname,tablename,tableowner,rowsecurity from pg_tables where schemaname in ('public','private') order by 1,2;
  select count(*) from pg_policies where schemaname in ('public','private');
  select count(*) from private.student_enrolment_history;
  select role from public.user_roles join auth.users on users.id=user_id order by role;
