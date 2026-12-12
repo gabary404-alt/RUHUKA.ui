@@ -10,11 +10,11 @@ test('encrypted school database restores into an empty database with roles and h
 },t=>{
  const dir=fs.mkdtempSync('/tmp/ldk-restore-');
  const bin=execFileSync('pg_config',['--bindir'],{encoding:'utf8'}).trim();
- const env={PATH:bin+':'+process.env.PATH,HOME:dir,LANG:'C.UTF-8',PGHOST:dir,PGUSER:'operator',PGDATABASE:'postgres',PGSSLMODE:'verify-full',LDK_BACKUP_PASSPHRASE:randomBytes(32).toString('hex')};
+ const env={PATH:bin+':'+process.env.PATH,HOME:dir,LANG:'C.UTF-8',PGHOST:dir,PGUSER:'postgres',PGDATABASE:'postgres',PGSSLMODE:'verify-full',LDK_BACKUP_PASSPHRASE:randomBytes(32).toString('hex')};
  const run=(exe,args,input)=>execFileSync(exe,args,{env,input,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:12e6,timeout:60000});
  const data=path.join(dir,'cluster'),file=path.join(dir,'school.ldk');
  let started=false; t.after(()=>{if(started)run('pg_ctl',['-D',data,'-m','fast','-w','stop']);fs.rmSync(dir,{recursive:true,force:true});});
- run('initdb',['-D',data,'-U','operator','--auth-local=trust','--auth-host=reject','--encoding=UTF8']);
+ run('initdb',['-D',data,'-U','postgres','--auth-local=trust','--auth-host=reject','--encoding=UTF8']);
  run('pg_ctl',['-D',data,'-l',dir+'/log','-o',"-c listen_addresses='' -k "+dir,'-w','start']);
  started=true;
  const sql=(db,input)=>run('psql',['-X','-qAt','-v','ON_ERROR_STOP=1','-d',db],input);
