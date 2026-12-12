@@ -1,9 +1,9 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');const path=require('node:path');
-function setup(replies, config={url:'https://test.invalid',key:'publishable'},tab=new Map(),storage=new Map()){
+function setup(replies, config={url:'https://test.invalid',key:'publishable'},tab=new Map(),storage=new Map(),search=''){
  const nodes={},events={},intervals=[];let todayNavigation;const focused=[];const create=()=>({dataset:{},value:'',hidden:false,disabled:false,textContent:'',children:[],classList:{toggle(){}},append(x){this.children.push(x)},after(...nodes){this.following=nodes},replaceChildren(...children){this.children=children},setAttribute(){},querySelectorAll(){return []}});
  const scripts=[];
  const document={hidden:false,body:{append(script){scripts.push(script)}},getElementById(id){return nodes[id]||(nodes[id]=create())},createElement(tag){const element=create();if(tag==='script')element.remove=()=>{};return element;}};const calls=[];
- const context={sessionStorage:{getItem:k=>tab.get(k)||null,setItem:(k,v)=>tab.set(k,v),removeItem:k=>tab.delete(k)},localStorage:{getItem(k){return storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},document,window:{mountStudentRecords(){return {ready:Promise.resolve(),dispose(){}};},mountToday(host,api,roles,current,navigate){todayNavigation=navigate;return {refresh(){},dispose(){}};},mountSchoolDesk(){return {ready:Promise.resolve(),focusSection(title){focused.push(title)},dispose(){}};},addEventListener(name,handler){events[name]=handler;},rosterState:require('../connected/roster-state'),attendanceState:require('../connected/attendance-state'),createAttendanceDrafts:require('../connected/drafts.js').createAttendanceDrafts,RUHUKA_CONFIG:config},Intl,Date,AbortSignal,setInterval(fn,ms){intervals.push({fn,ms})},fetch:async(url,options)=>{calls.push({url,options});const r=await replies.shift();if(!r)throw Error('Unexpected request');return {ok:r.ok!==false,status:r.status||200,json:async()=>r.data}}};
+ const context={sessionStorage:{getItem:k=>tab.get(k)||null,setItem:(k,v)=>tab.set(k,v),removeItem:k=>tab.delete(k)},localStorage:{getItem(k){return storage.get(k)||null},setItem(k,v){storage.set(k,v)},removeItem(k){storage.delete(k)}},document,window:{location:{search},mountStudentRecords(){return {ready:Promise.resolve(),dispose(){}};},mountToday(host,api,roles,current,navigate){todayNavigation=navigate;return {refresh(){},dispose(){}};},mountSchoolDesk(){return {ready:Promise.resolve(),focusSection(title){focused.push(title)},dispose(){}};},addEventListener(name,handler){events[name]=handler;},rosterState:require('../connected/roster-state'),attendanceState:require('../connected/attendance-state'),createAttendanceDrafts:require('../connected/drafts.js').createAttendanceDrafts,RUHUKA_CONFIG:config},Intl,Date,AbortSignal,setInterval(fn,ms){intervals.push({fn,ms})},fetch:async(url,options)=>{calls.push({url,options});const r=await replies.shift();if(!r)throw Error('Unexpected request');return {ok:r.ok!==false,status:r.status||200,json:async()=>r.data}}};
  vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../connected/attendance.js'),'utf8'),context);document.getElementById('email').value='staff@example.test';document.getElementById('password').value='test-password';return {nodes,calls,events,intervals,scripts,window:context.window,navigate:task=>todayNavigation(task),focused};
 }
 test('failed login keeps real workspace closed and clears password',async()=>{
@@ -247,4 +247,16 @@ test('expired session displays sign-in again and clears stale credentials',async
  assert.equal(portal.nodes.login.hidden,false);
  assert.equal(portal.nodes.workspace.hidden,true);
  assert.equal(tab.size,0);
+});
+test('student return link selects ID login and clearly distinguishes practice from live',async()=>{
+ const portal=setup([{ok:false,status:401,data:{message:'Check your details.'}}],{url:'https://test.invalid',key:'public',testWorkspace:true},new Map(),new Map(),'?student=1');
+ assert.equal(portal.nodes['sign-in-kind'].value,'student');
+ assert.equal(portal.nodes.email.type,'text');
+ assert.match(portal.nodes['login-context'].textContent,/Practice site/);
+ portal.nodes.email.value='00123';
+ await portal.nodes['login-form'].onsubmit({preventDefault(){},submitter:{}});
+ assert.match(portal.calls[0].url,/student-access$/);
+ assert.equal(JSON.parse(portal.calls[0].options.body).student_id,'00123');
+ assert.match(setup([]).nodes['login-context'].textContent,/Live school site/);
+ assert.match(fs.readFileSync('connected/account.html','utf8'),/href="index.html\?student=1">Student sign in/);
 });

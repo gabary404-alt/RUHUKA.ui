@@ -59,6 +59,14 @@ if (config.testWorkspace) $('test-workspace-banner').hidden = false;
 $('sign-in-kind').onchange=()=>{const student=$('sign-in-kind').value==='student';$('account-help').href=student?'account.html?student=1':'account.html';
 $('account-help').textContent=student?'Use a school code':'Forgot password or setting up your account?';
 $('email').type=student?'text':'email';$('identifier-label').textContent=student?'Student ID':'Staff email';$('email').value='';$('password').value='';notify(student?'Use the student ID supplied by the school. For first setup, open Account setup below.':'Use your assigned staff email and password.');};
+$('login-context').textContent=config.testWorkspace
+ ? 'Practice site. Use your test account here.'
+ : 'Live school site. Practice accounts only work on the practice site.';
+function chooseStudentLogin(){
+ $('sign-in-kind').value='student';
+ $('sign-in-kind').onchange();
+}
+if(window.location?.search==='?student=1')chooseStudentLogin();
 $('login-form').onsubmit=async event=>{event.preventDefault();if(restoring)return;writeTabSession(null);const version=++epoch;const button=event.submitter||$('login-form').querySelector('button');if(button.disabled)return;button.disabled=true;
  try{notify('Signing in…');const session=await request($('sign-in-kind').value==='student'?'/functions/v1/student-access':'/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify($('sign-in-kind').value==='student'?{action:'login',student_id:$('email').value.trim(),password:$('password').value}:{email:$('email').value.trim(),password:$('password').value})});if(version!==epoch)return;token=session.access_token;refreshToken=session.refresh_token;user=session.user;
  await openWorkspace(version);

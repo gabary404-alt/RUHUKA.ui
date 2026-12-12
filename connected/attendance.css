@@ -140,5 +140,6 @@ textarea{width:100%;min-height:140px;padding:12px;border:1px solid var(--b);bord
 #account-options:not([hidden]){display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem}
 #account-options button{flex:1 1 11rem;min-height:44px}
 #account-options [aria-pressed="true"]{background:#155537;color:white;border-color:#155537}
-#return-login.primary{display:inline-block;padding:.8rem 1rem;background:#155537;color:white;border-radius:.45rem}
+#signin-choices{display:flex;flex-wrap:wrap;gap:.65rem}
+#signin-choices .primary{display:inline-block;padding:.8rem 1rem;background:#155537;color:white;border-radius:.45rem}
 .insight-bars meter{grid-column:1/-1;width:100%;height:.8rem;accent-color:var(--a2)}

@@ -914,5 +914,9 @@
   "Too many emails. Wait or create a private link.": "Imeri zabaye nyinshi. Tegereza cyangwa ukore ihuza ryihariye.",
   "Email delivery could not be confirmed. Check the staff list before creating a private link.": "Ntituzi niba imeri yagezeyo. Reba urutonde rw’abakozi mbere yo gukora ihuza.",
   "Draft restored from this device — not submitted.": "Ibyo wanditse byagarutse. Ntibiragera ku ishuri.",
-  "Draft saved on this device — not submitted.": "Byabitswe kuri iki gikoresho. Ntibiragera ku ishuri."
+  "Draft saved on this device — not submitted.": "Byabitswe kuri iki gikoresho. Ntibiragera ku ishuri.",
+  "Staff sign in": "Abakozi binjira hano",
+  "Student sign in": "Abanyeshuri binjira hano",
+  "Practice site. Use your test account here.": "Uru ni urubuga rw’igerageza. Koresha konti y’igerageza.",
+  "Live school site. Practice accounts only work on the practice site.": "Uru ni urubuga rw’ishuri. Konti z’igerageza zikora ku rubuga rw’igerageza gusa."
 }
