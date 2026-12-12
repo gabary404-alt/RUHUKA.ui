@@ -37,7 +37,10 @@ test('encrypted school database restores into an empty database with roles and h
  sql('restored',fixture.split('insert into public.profiles')[0]);
  env.PGDATABASE='source';
  for(const task of ['save','verify','unpack'])run(process.execPath,['scripts/school-backup.cjs',task,file]);
- run('pg_restore',['--exit-on-error','--single-transaction','--no-owner','-d','restored',file+'.dump']);
+ // Keep the existing public schema and its extensions, but restore its permissions.
+ const list=run('pg_restore',['--list',file+'.dump']).split('\n').filter(line=>!/^\d+; \d+ \d+ SCHEMA - public /.test(line));
+ fs.writeFileSync(dir+'/restore.list',list.join('\n'));
+ run('pg_restore',['--use-list',dir+'/restore.list','--exit-on-error','--single-transaction','--no-owner','-d','restored',file+'.dump']);
  const check=`select count(*) from pg_tables where schemaname in ('public','private');
  select count(*) from pg_policies where schemaname in ('public','private');
  select count(*) from private.student_enrolment_history;
